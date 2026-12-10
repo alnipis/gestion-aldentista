@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= titulo %></title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3e8ff;
+      color: #2e1065;
+    }
+    header {
+      background: #6b21a8;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header-links a {
+      color: #f3e8ff;
+      text-decoration: underline;
+      font-size: 14px;
+      margin-left: 16px;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d8b4fe;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(107, 33, 168, 0.08);
+    }
+    h2 {
+      margin-top: 0;
+      color: #581c87;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    input, select, button {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #c084fc;
+      font-size: 14px;
+    }
+    button {
+      background: #7e22ce;
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button:hover {
+      background: #6b21a8;
+    }
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .btn-danger {
+      background: #b91c1c;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .btn-danger:hover {
+      background: #991b1b;
+    }
+    .puesto-form {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .puesto-form input {
+      padding: 6px 8px;
+      font-size: 12px;
+      width: 175px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #ede9fe;
+      font-size: 14px;
+    }
+    th {
+      background: #faf5ff;
+      color: #581c87;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Aldentista — Panel Administrador</strong>
+      <span>| Hola, <%= usuario.nombre_completo || usuario.nombre %></span>
+    </div>
+    <div class="header-links">
+      <a href="/operacion">Operación clínica (Citas, Avances, Archivos, Inventario)</a>
+      <a href="/logout">Cerrar sesión</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h2>Crear nuevo usuario</h2>
+      <form action="/admin/usuarios" method="POST">
+        <div class="form-grid">
+  <input type="text" name="nombre_completo" placeholder="Nombre completo" required />
+  <input type="email" name="correo" placeholder="Correo electrónico" required />
+  <input type="text" name="puesto" placeholder="Puesto o especialidad (ej. Dentista especialista en ortodoncia, Recepcionista)" />
+  <input type="tel" name="telefono" placeholder="Teléfono (ej. 6641234567)" />
+  <input type="date" name="fecha_nacimiento" title="Fecha de nacimiento" />
+  <input type="password" name="password" placeholder="Contraseña" required />
+  <select name="rol">
+    <option value="admin">admin</option>
+    <option value="recepcionista">recepcionista</option>
+    <option value="odontologo">odontologo</option>
+    <option value="paciente">paciente</option>
+  </select>
+</div>
+        <button type="submit">Agregar usuario</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Usuarios registrados (<%= totalUsuarios %>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Puesto / Especialidad</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% usuarios.forEach((u) => { %>
+            <tr>
+              <td><%= u.id %></td>
+              <td><%= u.nombre_completo %></td>
+              <td><%= u.correo %></td>
+              <td><%= u.rol %></td>
+              <td>
+                <form class="puesto-form" action="/admin/usuarios/<%= u.id %>/puesto" method="POST">
+                  <input type="text" name="puesto" value="<%= u.puesto || '' %>" placeholder="Ej. Recepcionista" />
+                  <button type="submit" class="btn-sm">Guardar</button>
+                </form>
+              </td>
+              <td>
+                <% if (Number(u.id) !== Number(usuario.id_usuario ?? usuario.id)) { %>
+                  <form action="/admin/usuarios/<%= u.id %>/eliminar" method="POST" style="display:inline;">
+                    <button type="submit" class="btn-danger">Eliminar</button>
+                  </form>
+                <% } else { %>
+                  <small>Sesión actual</small>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

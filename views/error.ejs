@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof titulo !== 'undefined' ? titulo : 'Error — Aldentista' %></title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="card login-card">
+      <h1 class="card-title"><%= typeof titulo !== 'undefined' ? titulo : 'Ocurrió un problema' %></h1>
+      <p class="card-subtitle">
+        <%= typeof mensaje !== 'undefined' ? mensaje : 'No se pudo completar la solicitud.' %>
+      </p>
+      <a href="<%= typeof volverUrl !== 'undefined' ? volverUrl : '/dashboard' %>" class="btn btn-primary" style="text-align:center;">
+        Volver
+      </a>
+    </div>
+  </div>
+</body>
+</html>

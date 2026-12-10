@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel principal — Aldentista</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <span class="navbar-brand">Aldentista</span>
+    <div class="navbar-user">
+      <span>Hola, <strong><%= usuario.nombre %></strong></span>
+      <span class="badge-rol"><%= usuario.rol %></span>
+      <form action="/logout" method="POST" style="display:inline;">
+        <button type="submit" class="btn btn-outline-light">Cerrar sesión</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <h1 class="card-title">Bienvenida al panel de Aldentista</h1>
+      <p class="card-subtitle">
+        Sesión iniciada como <strong><%= usuario.correo %></strong> con rol <strong><%= usuario.rol %></strong>.
+      </p>
+
+      <% if (usuario.rol === 'admin') { %>
+        <p>Desde aquí administrarás usuarios, odontólogos, servicios clínicos y reportes generales.</p>
+      <% } else if (usuario.rol === 'recepcionista') { %>
+        <p>Desde aquí gestionarás pacientes, agenda de citas y recepción en clínica.</p>
+      <% } else if (usuario.rol === 'odontologo') { %>
+        <p>Desde aquí revisarás tu agenda del día, historial clínico y evolución de tratamientos.</p>
+      <% } else { %>
+        <p>Desde aquí consultarás tus próximas citas, historial dental y notas de seguimiento.</p>
+      <% } %>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof titulo !== 'undefined' ? titulo : 'Detalle de consulta — Aldentista' %></title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3e8ff; color: #2e1065; }
+    .topbar { background: #6b21a8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topbar a { background: #9333ea; color: #fff; padding: 8px 14px; border-radius: 6px; text-decoration: none; font-weight: bold; }
+    .topbar a:hover { background: #7e22ce; }
+    .container { max-width: 1050px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: #fff; border: 1px solid #d8b4fe; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(107, 33, 168, 0.08); }
+    h2 { margin-top: 0; color: #581c87; }
+    .grid-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px 18px; }
+    .badge { display: inline-block; background: #ede9fe; color: #581c87; padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; }
+    .archivos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; }
+    .archivo-card { border: 1px solid #e9d5ff; border-radius: 10px; padding: 12px; background: #faf5ff; display: flex; flex-direction: column; gap: 8px; }
+    .archivo-card img { width: 100%; height: 180px; object-fit: cover; border-radius: 8px; background: #fff; border: 1px solid #d8b4fe; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><strong>Aldentista</strong> — Expediente de consulta #<%= cita.id_cita %></div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <a href="<%= volverUrl %>">Volver</a>
+      <a href="/logout">Cerrar sesión</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <h2>Datos de la consulta</h2>
+      <div class="grid-info">
+        <p><strong>Fecha y hora:</strong> <%= new Date(cita.fecha_hora).toLocaleString('es-MX') %></p>
+        <p><strong>Estado:</strong> <%= cita.estado %></p>
+        <p><strong>Duración:</strong> <%= cita.duracion_min %> min</p>
+        <p><strong>Motivo:</strong> <%= cita.motivo_consulta || 'Consulta dental' %></p>
+        <p><strong>Tratamiento:</strong> <%= cita.nombre_tratamiento || '—' %></p>
+        <p><strong>Odontólogo:</strong> <%= cita.nombre_odontologo || '—' %></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Expediente del paciente</h2>
+      <div class="grid-info">
+        <p><strong>Paciente:</strong> <%= cita.nombre_paciente %></p>
+        <p><strong>Correo:</strong> <%= cita.correo_paciente %></p>
+        <p><strong>Teléfono:</strong> <%= cita.telefono %></p>
+        <p><strong>Fecha de nacimiento:</strong> <%= cita.fecha_nacimiento ? new Date(cita.fecha_nacimiento).toLocaleDateString('es-MX') : 'No registrada' %></p>
+        <p><strong>Contacto de emergencia:</strong> <%= cita.contacto_emergencia || 'No registrado' %></p>
+        <p><strong>Inicio de ortodoncia:</strong> <%= cita.fecha_inicio_ortodoncia ? new Date(cita.fecha_inicio_ortodoncia).toLocaleDateString('es-MX') : 'No aplica / No registrada' %></p>
+      </div>
+      <p style="margin-top: 12px;"><strong>Alergias:</strong> <%= cita.alergias || 'Ninguna registrada' %></p>
+      <p><strong>Antecedentes médicos:</strong> <%= cita.antecedentes_medicos || 'Ninguno registrado' %></p>
+    </div>
+
+    <div class="card">
+      <h2>Registro clínico de esta consulta</h2>
+      <% if (atencion) { %>
+        <p><strong>Diagnóstico:</strong> <%= atencion.diagnostico %></p>
+        <p><strong>Notas de seguimiento:</strong> <%= atencion.notas_seguimiento %></p>
+        <% if (atencion.indicaciones_paciente) { %>
+          <p><strong>Indicaciones al paciente:</strong> <%= atencion.indicaciones_paciente %></p>
+        <% } %>
+        <p><strong>Costo final:</strong> $<%= Number(atencion.costo_final || 0).toFixed(2) %></p>
+      <% } else { %>
+        <p>Aún no hay registro de atención/diagnóstico guardado para esta cita.</p>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h2>Fotos, radiografías y archivos clínicos</h2>
+      <% if (archivos && archivos.length > 0) { %>
+        <div class="archivos-grid">
+          <% archivos.forEach(arch => { %>
+            <div class="archivo-card">
+              <% if (arch.es_de_esta_fecha) { %>
+                <span class="badge">Misma fecha de la cita</span>
+              <% } %>
+              <% if (arch.tipo_mime && arch.tipo_mime.startsWith('image/')) { %>
+                <img src="/archivos-clinicos/<%= arch.id_archivo %>" alt="<%= arch.nombre_original %>" />
+              <% } %>
+              <strong><%= arch.nombre_original %></strong>
+              <% if (arch.descripcion) { %>
+                <span><%= arch.descripcion %></span>
+              <% } %>
+              <small>Subido: <%= new Date(arch.subido_en).toLocaleDateString('es-MX') %></small>
+              <a href="/archivos-clinicos/<%= arch.id_archivo %>" target="_blank">Ver archivo completo</a>
+            </div>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <p>No hay fotos, radiografías ni archivos registrados para este paciente.</p>
+      <% } %>
+    </div>
+  </div>
+</body>
+</html>

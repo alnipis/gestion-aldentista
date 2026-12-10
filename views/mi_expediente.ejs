@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof titulo !== 'undefined' ? titulo : 'Mi expediente — Aldentista' %></title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3e8ff; color: #2e1065; }
+    .topbar { background: #6b21a8; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .topbar a, .topbar button { background: #9333ea; color: #fff; border: none; padding: 8px 14px; border-radius: 6px; text-decoration: none; cursor: pointer; font-weight: bold; }
+    .topbar a:hover, .topbar button:hover { background: #7e22ce; }
+    .container { max-width: 900px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: #fff; border: 1px solid #d8b4fe; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(107, 33, 168, 0.08); }
+    h2 { margin-top: 0; color: #581c87; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #e9d5ff; padding: 10px; text-align: left; }
+    td a.link-consulta { color: #581c87; font-weight: bold; text-decoration: none; display: inline-block; }
+    td a.link-consulta:hover { text-decoration: underline; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    input { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #c084fc; border-radius: 8px; }
+    button[type="submit"] { background: #7e22ce; color: #fff; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+    button[type="submit"]:hover { background: #6b21a8; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div><strong>Aldentista</strong> — <%= typeof esVistaPaciente !== 'undefined' && !esVistaPaciente ? 'Expediente del paciente' : 'Mi expediente' %></div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <% if (typeof volverUrl !== 'undefined' && volverUrl && volverUrl !== '/mi-expediente') { %>
+        <a href="<%= volverUrl %>">Volver</a>
+      <% } %>
+      <span><%= usuario ? (usuario.nombre_completo || usuario.nombre) : 'Paciente' %></span>
+      <a href="/logout">Cerrar sesión</a>
+    </div>
+  </div>
+
+  <div class="container">
+    <% if (typeof proximaCita !== 'undefined' && proximaCita) { %>
+      <div class="card">
+        <h2>Próxima cita</h2>
+        <p>
+          <a class="link-consulta" href="/consultas/<%= proximaCita.id_cita %>">
+            <%= new Date(proximaCita.fecha_hora).toLocaleString('es-MX') %> — <%= proximaCita.motivo_consulta || proximaCita.motivo || 'Consulta' %> (<%= proximaCita.estado || 'programada' %>)
+          </a>
+        </p>
+      </div>
+    <% } %>
+
+    <div class="card">
+  <h2>Datos del paciente</h2>
+  <% if (paciente) { %>
+    <p><strong>Nombre:</strong> <%= paciente.nombre_completo || 'No registrado' %></p>
+    <p><strong>Correo:</strong> <%= paciente.correo || 'No registrado' %></p>
+    <p><strong>Teléfono:</strong> <%= paciente.telefono || 'No registrado' %></p>
+    <p><strong>Fecha de nacimiento:</strong> <%= paciente.fecha_nacimiento ? new Date(paciente.fecha_nacimiento).toLocaleDateString('es-MX') : 'No registrada' %></p>
+    <p><strong>Contacto de emergencia:</strong> <%= paciente.contacto_emergencia || 'No registrado' %></p>
+    <p><strong>Inicio de ortodoncia:</strong> <%= paciente.fecha_inicio_ortodoncia ? new Date(paciente.fecha_inicio_ortodoncia).toLocaleDateString('es-MX') : 'No registrado' %></p>
+    <p><strong>Alergias:</strong> <%= paciente.alergias || 'Ninguna registrada' %></p>
+    <p><strong>Antecedentes médicos:</strong> <%= paciente.antecedentes_medicos || 'Ninguno registrado' %></p>
+  <% } else { %>
+    <p>Tu cuenta está activa, pero aún no tiene ficha clínica registrada en <code>pacientes</code>.</p>
+  <% } %>
+    </div>
+
+    <% if (paciente) { %>
+  <div class="card">
+    <h2>Actualizar datos clínicos y de contacto</h2>
+    <form action="/pacientes/<%= paciente.id_paciente %>/ficha-clinica" method="POST">
+      <div class="grid">
+        <input type="text" name="telefono" value="<%= paciente.telefono || '' %>" placeholder="Teléfono (ej. 6641234567)" />
+        <input type="text" name="contacto_emergencia" value="<%= paciente.contacto_emergencia && paciente.contacto_emergencia !== 'No registrado' ? paciente.contacto_emergencia : '' %>" placeholder="Contacto de emergencia" />
+        <input type="date" name="fecha_inicio_ortodoncia" value="<%= paciente.fecha_inicio_ortodoncia ? new Date(paciente.fecha_inicio_ortodoncia).toISOString().slice(0, 10) : '' %>" />
+      </div>
+      <div class="grid">
+        <input type="text" name="alergias" value="<%= paciente.alergias || '' %>" placeholder="Alergias (ej. Penicilina, látex, ninguna)" />
+        <input type="text" name="antecedentes_medicos" value="<%= paciente.antecedentes_medicos || '' %>" placeholder="Antecedentes médicos (ej. Diabetes, hipertensión)" />
+      </div>
+      <button type="submit">Guardar datos clínicos</button>
+    </form>
+  </div>
+<% } %>
+
+    <div class="card">
+      <h2>Consultas / Mis citas</h2>
+      <% if (citas && citas.length > 0) { %>
+        <table>
+          <thead>
+            <tr>
+              <th>Fecha / Hora</th>
+              <th>Motivo</th>
+              <th>Estado</th>
+              <th>Detalle</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% citas.forEach(c => { %>
+              <tr>
+                <td><a class="link-consulta" href="/consultas/<%= c.id_cita %>"><%= new Date(c.fecha_hora).toLocaleString('es-MX') %></a></td>
+                <td><a class="link-consulta" href="/consultas/<%= c.id_cita %>"><%= c.motivo_consulta || c.motivo || 'Consulta' %></a></td>
+                <td><%= c.estado || 'Programada' %></td>
+                <td><a class="link-consulta" href="/consultas/<%= c.id_cita %>">Ver expediente y fotos</a></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      <% } else { %>
+        <p>No tienes citas registradas por el momento.</p>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <h2>Cambiar mi contraseña</h2>
+      <form action="/cambiar-password" method="POST">
+        <div class="grid">
+          <input type="password" name="password_actual" placeholder="Contraseña actual" required />
+          <input type="password" name="password_nueva" placeholder="Nueva contraseña (mín. 6 caracteres)" minlength="6" required />
+          <input type="password" name="password_confirmar" placeholder="Confirmar nueva contraseña" minlength="6" required />
+        </div>
+        <button type="submit">Actualizar contraseña</button>
+      </form>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Operación Clínica — Aldentista</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3e8ff; color: #2e1065; }
+    header { background: #6b21a8; color: #fff; padding: 16px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header a { color: #f3e8ff; margin-left: 16px; text-decoration: underline; }
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; display: grid; gap: 20px; }
+    .card { background: #fff; border: 1px solid #d8b4fe; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(107, 33, 168, 0.08); }
+    h2 { margin-top: 0; color: #581c87; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    input, select, textarea, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #c084fc; font-size: 14px; width: 100%; box-sizing: border-box; }
+    textarea { min-height: 76px; }
+    button { background: #7e22ce; color: #fff; border: none; font-weight: bold; cursor: pointer; width: auto; }
+    button:hover { background: #6b21a8; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid #ede9fe; font-size: 14px; }
+    th { background: #faf5ff; color: #581c87; }
+    td a { color: #6b21a8; font-weight: bold; text-decoration: none; }
+    td a:hover { text-decoration: underline; }
+    .inline-form { display: inline-flex; gap: 6px; align-items: center; }
+    .inline-form input { width: 76px; padding: 6px 8px; }
+    .inline-form button { padding: 6px 10px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Aldentista — Operación Clínica</strong>
+      <span>| <%= usuario.nombre_completo || usuario.nombre %> (<%= usuario.rol %>)</span>
+    </div>
+    <div>
+      <% if (String(usuario.rol).toLowerCase() === 'admin') { %>
+        <a href="/admin/dashboard">Panel Admin</a>
+      <% } %>
+      <a href="/logout">Cerrar sesión</a>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Búsqueda en tiempo real (keyup) -->
+    <div class="card">
+      <h2>Buscar paciente en tiempo real</h2>
+      <input type="text" id="buscadorPaciente" placeholder="Escribe nombre, correo o teléfono (keyup)..." />
+      <table>
+        <thead>
+          <tr>
+            <th>ID Paciente</th>
+            <th>Nombre</th>
+            <th>Correo</th>
+            <th>Teléfono</th>
+            <th>Nacimiento</th>
+            <th>Expediente</th>
+          </tr>
+        </thead>
+        <tbody id="resultadosBusqueda">
+          <% pacientes.forEach((p) => { %>
+            <tr>
+              <td><%= p.id_paciente %></td>
+              <td>
+                <a href="/pacientes/<%= p.id_paciente %>/expediente">
+                  <%= p.nombre_completo %>
+                </a>
+              </td>
+              <td><%= p.correo %></td>
+              <td><%= p.telefono || '—' %></td>
+              <td><%= p.fecha_nacimiento ? new Date(p.fecha_nacimiento).toLocaleDateString('es-MX') : '—' %></td>
+              <td><a href="/pacientes/<%= p.id_paciente %>/expediente">Ver historial</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Guardar cita -->
+    <div class="card">
+      <h2>Agendar y guardar cita</h2>
+      <form action="/citas" method="POST">
+        <div class="grid">
+          <select name="id_paciente" required>
+            <option value="">Selecciona paciente</option>
+            <% pacientes.forEach((p) => { %>
+              <option value="<%= p.id_paciente %>"><%= p.nombre_completo %></option>
+            <% }) %>
+          </select>
+          <select name="id_odontologo" required>
+            <option value="">Selecciona odontólogo</option>
+            <% odontologos.forEach((o) => { %>
+              <option value="<%= o.id_odontologo %>"><%= o.nombre_completo %> (<%= o.puesto || o.especialidad || 'Clínico' %>)</option>
+            <% }) %>
+          </select>
+          <select name="id_tratamiento" required>
+            <option value="">Selecciona tratamiento</option>
+            <% tratamientos.forEach((t) => { %>
+              <option value="<%= t.id_tratamiento %>"><%= t.nombre %></option>
+            <% }) %>
+          </select>
+          <input type="datetime-local" name="fecha_hora" required />
+          <input type="number" name="duracion_min" value="45" min="15" step="5" />
+          <input type="text" name="motivo_consulta" placeholder="Motivo (ej. Control ortodoncia, limpieza)" />
+        </div>
+        <button type="submit">Guardar cita</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Fecha / Hora</th>
+            <th>Paciente</th>
+            <th>Odontólogo</th>
+            <th>Tratamiento</th>
+            <th>Estado</th>
+            <th>Cambiar estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% citas.forEach((c) => { %>
+            <tr>
+              <td>
+                <a href="/consultas/<%= c.id_cita %>">
+                  <%= new Date(c.fecha_hora).toLocaleString('es-MX') %>
+                </a>
+              </td>
+              <td>
+                <a href="/pacientes/<%= c.id_paciente %>/expediente">
+                  <%= c.nombre_paciente %>
+                </a>
+              </td>
+              <td><%= c.nombre_odontologo %></td>
+              <td><%= c.nombre_tratamiento %></td>
+              <td><%= c.estado %></td>
+              <td>
+                <form class="inline-form" action="/citas/<%= c.id_cita %>/estado" method="POST">
+                  <select name="estado" style="width:auto;padding:6px 8px;">
+                    <option value="programada" <%= c.estado === 'programada' ? 'selected' : '' %>>programada</option>
+                    <option value="confirmada" <%= c.estado === 'confirmada' ? 'selected' : '' %>>confirmada</option>
+                    <option value="completada" <%= c.estado === 'completada' ? 'selected' : '' %>>completada</option>
+                    <option value="cancelada" <%= c.estado === 'cancelada' ? 'selected' : '' %>>cancelada</option>
+                  </select>
+                  <button type="submit">Actualizar</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Registrar avance y observaciones por sesión -->
+    <div class="card">
+      <h2>Registrar avance y observaciones de sesión</h2>
+      <form action="/atenciones" method="POST">
+        <div class="grid">
+          <select name="id_paciente" required>
+            <option value="">Selecciona paciente</option>
+            <% pacientes.forEach((p) => { %>
+              <option value="<%= p.id_paciente %>"><%= p.nombre_completo %></option>
+            <% }) %>
+          </select>
+          <select name="id_odontologo" required>
+            <option value="">Selecciona odontólogo</option>
+            <% odontologos.forEach((o) => { %>
+              <option value="<%= o.id_odontologo %>"><%= o.nombre_completo %></option>
+            <% }) %>
+          </select>
+          <select name="id_tratamiento" required>
+            <option value="">Selecciona tratamiento</option>
+            <% tratamientos.forEach((t) => { %>
+              <option value="<%= t.id_tratamiento %>"><%= t.nombre %></option>
+            <% }) %>
+          </select>
+          <select name="id_cita">
+            <option value="">Vincular cita (opcional)</option>
+            <% citas.forEach((c) => { %>
+              <option value="<%= c.id_cita %>">#<%= c.id_cita %> — <%= c.nombre_paciente %> (<%= new Date(c.fecha_hora).toLocaleDateString('es-MX') %>)</option>
+            <% }) %>
+          </select>
+          <input type="number" step="0.01" name="costo_final" placeholder="Costo final (ej. 850.00)" required />
+        </div>
+        <div class="grid">
+          <textarea name="diagnostico" placeholder="Diagnóstico o motivo de la sesión" required></textarea>
+          <textarea name="notas_seguimiento" placeholder="Observaciones de avance, evolución o control de infecciones" required></textarea>
+          <textarea name="indicaciones_paciente" placeholder="Indicaciones para el paciente"></textarea>
+        </div>
+        <button type="submit">Guardar avance de sesión</button>
+      </form>
+    </div>
+
+    <!-- Subir y descargar fotos, radiografías y documentos -->
+    <div class="card">
+      <h2>Subir fotos, radiografías o documentos (PDF, Excel, imágenes)</h2>
+      <form action="/archivos" method="POST" enctype="multipart/form-data">
+        <div class="grid">
+          <select name="id_paciente" required>
+            <option value="">Selecciona paciente</option>
+            <% pacientes.forEach((p) => { %>
+              <option value="<%= p.id_paciente %>"><%= p.nombre_completo %></option>
+            <% }) %>
+          </select>
+          <input type="text" name="descripcion" placeholder="Descripción (ej. Radiografía panorámica, avance ortodoncia)" />
+          <input type="file" name="archivo" required />
+        </div>
+        <button type="submit">Subir archivo</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Paciente</th>
+            <th>Archivo</th>
+            <th>Descripción</th>
+            <th>Fecha</th>
+            <th>Descargar</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% archivos.forEach((a) => { %>
+            <tr>
+              <td>
+                <a href="/pacientes/<%= a.id_paciente %>/expediente">
+                  <%= a.nombre_paciente %>
+                </a>
+              </td>
+              <td><%= a.nombre_original %></td>
+              <td><%= a.descripcion || '—' %></td>
+              <td><%= new Date(a.subido_en).toLocaleDateString('es-MX') %></td>
+              <td><a href="/archivos/<%= a.id_archivo %>/descargar">Descargar</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Acomodar inventario -->
+    <div class="card">
+      <h2>Inventario del consultorio</h2>
+      <form action="/inventario" method="POST">
+        <div class="grid">
+          <input type="text" name="nombre_insumo" placeholder="Nombre del insumo (ej. Guantes nitrilo, Arcos ortodoncia)" required />
+          <input type="text" name="categoria" placeholder="Categoría (ej. Ortodoncia, Esterilización)" />
+          <input type="number" name="cantidad" placeholder="Cantidad inicial" min="0" required />
+          <input type="text" name="unidad" placeholder="Unidad (ej. caja, paquete, pieza)" />
+          <input type="text" name="notas" placeholder="Ubicación o notas" />
+        </div>
+        <button type="submit">Agregar insumo</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Insumo</th>
+            <th>Categoría</th>
+            <th>Existencia</th>
+            <th>Notas</th>
+            <th>Acomodar cantidad</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% inventario.forEach((item) => { %>
+            <tr>
+              <td><%= item.nombre_insumo %></td>
+              <td><%= item.categoria %></td>
+              <td><strong><%= item.cantidad %></strong> <%= item.unidad %></td>
+              <td><%= item.notas || '—' %></td>
+              <td>
+                <form class="inline-form" action="/inventario/<%= item.id_insumo %>/ajustar" method="POST">
+                  <input type="number" name="delta" placeholder="+/- cant" required />
+                  <input type="text" name="notas" value="<%= item.notas || '' %>" placeholder="Nota" style="width:130px;" />
+                  <button type="submit">Aplicar</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Cambiar contraseña del usuario actual -->
+    <div class="card">
+      <h2>Cambiar mi contraseña</h2>
+      <form action="/cambiar-password" method="POST">
+        <div class="grid">
+          <input type="password" name="password_actual" placeholder="Contraseña actual" required />
+          <input type="password" name="password_nueva" placeholder="Nueva contraseña (mín. 6 caracteres)" minlength="6" required />
+          <input type="password" name="password_confirmar" placeholder="Confirmar nueva contraseña" minlength="6" required />
+        </div>
+        <button type="submit">Actualizar contraseña</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const inputBuscador = document.getElementById('buscadorPaciente');
+    const tbodyResultados = document.getElementById('resultadosBusqueda');
+
+    inputBuscador.addEventListener('keyup', async () => {
+      const q = encodeURIComponent(inputBuscador.value.trim());
+      try {
+        const res = await fetch(`/api/pacientes/buscar?q=${q}`);
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) {
+          tbodyResultados.innerHTML = '<tr><td colspan="6">Sin coincidencias.</td></tr>';
+          return;
+        }
+        tbodyResultados.innerHTML = data
+          .map(
+            (p) => `
+            <tr>
+              <td>${p.id_paciente}</td>
+              <td><a href="/pacientes/${p.id_paciente}/expediente">${p.nombre_completo}</a></td>
+              <td>${p.correo}</td>
+              <td>${p.telefono || '—'}</td>
+              <td>${p.fecha_nacimiento ? new Date(p.fecha_nacimiento).toLocaleDateString('es-MX') : '—'}</td>
+              <td><a href="/pacientes/${p.id_paciente}/expediente">Ver historial</a></td>
+            </tr>`
+          )
+          .join('');
+      } catch (e) {
+        console.error('Error al buscar:', e);
+      }
+    });
+  </script>
+</body>
+</html>
